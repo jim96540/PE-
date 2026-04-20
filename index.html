@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PE Tracker">
+<title>PE Training Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    min-height: 100vh;
+    background: #0A0A0F;
+    font-family: 'DM Mono', 'Courier New', monospace;
+    color: #E8E0FF;
+    overscroll-behavior: none;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0A0A0F; }
+  ::-webkit-scrollbar-thumb { background: #2A1F4A; border-radius: 2px; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #12002A 0%, #0A0A1F 100%);
+    border-bottom: 1px solid #1E1040;
+    padding: 48px 20px 20px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .header-subtitle { font-size: 10px; letter-spacing: 4px; color: #7B2FFF; margin-bottom: 4px; text-transform: uppercase; }
+  .header-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+  .streak-label { font-size: 10px; color: #5A4A7A; letter-spacing: 2px; margin-bottom: 2px; text-align: right; }
+  .streak-num { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+  .streak-unit { font-size: 14px; color: #5A4A7A; margin-left: 2px; }
+
+  .stats-row { display: flex; gap: 12px; margin-top: 14px; }
+  .stat-card { flex: 1; background: #12001F; border: 1px solid #1E1040; border-radius: 8px; padding: 10px 12px; }
+  .stat-label { font-size: 9px; letter-spacing: 2px; color: #4A3A6A; margin-bottom: 3px; }
+  .stat-value { font-size: 15px; font-family: 'Syne', sans-serif; font-weight: 700; color: #C8B8FF; }
+  .stat-value.done { color: #00D4FF; }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 1px solid #1E1040; background: #0D0D18; }
+  .tab-btn {
+    flex: 1; padding: 14px; font-size: 12px; letter-spacing: 2px;
+    background: none; border: none; border-bottom: 2px solid transparent;
+    color: #3A2A5A; cursor: pointer; font-family: inherit; transition: all 0.2s;
+  }
+  .tab-btn.active { color: #E91E8C; border-bottom-color: #E91E8C; }
+
+  /* Content */
+  .content { padding: 20px 20px 100px; }
+  .section-label { font-size: 10px; letter-spacing: 3px; color: #4A3A6A; margin-bottom: 12px; }
+
+  /* Exercise cards */
+  .exercise-card {
+    border-radius: 12px; padding: 16px; margin-bottom: 12px;
+    background: #0D0D18; border: 1px solid #1E1040;
+    transition: all 0.2s; display: flex; justify-content: space-between; align-items: center;
+  }
+  .exercise-card.active { border-color: var(--clr-40); background: var(--clr-12); }
+  .card-left { display: flex; align-items: center; gap: 10px; }
+  .checkbox {
+    width: 22px; height: 22px; border-radius: 6px;
+    border: 2px solid #2A1F4A; background: transparent;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0;
+  }
+  .checkbox.checked { border-color: var(--clr); background: var(--clr); }
+  .checkbox-tick { color: #fff; font-size: 12px; font-weight: bold; display: none; }
+  .checkbox.checked .checkbox-tick { display: block; }
+  .ex-name { font-size: 14px; font-family: 'Syne', sans-serif; font-weight: 700; color: #4A3A6A; transition: color 0.2s; }
+  .exercise-card.active .ex-name { color: #fff; }
+
+  .counter { display: none; align-items: center; gap: 6px; }
+  .exercise-card.active .counter { display: flex; }
+  .counter-btn {
+    background: #1A1030; border: 1px solid #2A1F4A; color: #C8B8FF;
+    border-radius: 6px; width: 28px; height: 28px; cursor: pointer;
+    font-size: 16px; display: flex; align-items: center; justify-content: center;
+    font-family: inherit;
+  }
+  .counter-input {
+    width: 56px; text-align: center; background: #12001F;
+    border: 1px solid var(--clr-60); border-radius: 6px;
+    color: var(--clr); font-size: 16px; font-family: inherit;
+    font-weight: 500; padding: 4px; -moz-appearance: textfield;
+  }
+  .counter-input::-webkit-inner-spin-button,
+  .counter-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .counter-input:focus { outline: none; }
+  .counter-unit { font-size: 11px; color: #4A3A6A; margin-left: 2px; }
+
+  /* Notes */
+  .notes-label { font-size: 10px; letter-spacing: 3px; color: #4A3A6A; margin-bottom: 8px; margin-top: 8px; }
+  .notes-input {
+    width: 100%; background: #0D0D18; border: 1px solid #1E1040;
+    border-radius: 10px; padding: 12px; color: #C8B8FF;
+    font-family: inherit; font-size: 13px; line-height: 1.6; resize: none;
+  }
+  .notes-input:focus { outline: none; border-color: #2A1F4A; }
+
+  /* Save button */
+  .save-btn {
+    width: 100%; padding: 16px; margin-top: 20px;
+    background: linear-gradient(135deg, #E91E8C, #7B2FFF);
+    border-radius: 12px; color: #fff; border: none; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-size: 14px;
+    font-weight: 700; letter-spacing: 2px; transition: all 0.3s;
+  }
+  .save-btn:active { transform: scale(0.97); }
+  .save-btn.saved { background: linear-gradient(135deg, #00D4FF, #7B2FFF); }
+
+  /* History */
+  .week-dots { display: flex; gap: 8px; margin-bottom: 24px; }
+  .day-col { flex: 1; text-align: center; }
+  .day-dot {
+    height: 38px; border-radius: 8px; background: #0D0D18;
+    border: 1px solid #1E1040; margin-bottom: 4px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .day-dot.trained { background: linear-gradient(135deg, #E91E8C, #7B2FFF); border-color: transparent; }
+  .day-dot.today { background: #1A0830; border-color: #7B2FFF; }
+  .day-label { font-size: 9px; color: #3A2A5A; }
+  .day-label.today { color: #C8B8FF; }
+  .pulse { width: 6px; height: 6px; border-radius: 50%; background: #7B2FFF; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+  .log-entry {
+    background: #0D0D18; border: 1px solid #1E1040;
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+  }
+  .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .log-date { font-size: 12px; color: #C8B8FF; font-family: 'Syne', sans-serif; font-weight: 700; }
+  .today-badge { font-size: 9px; background: #E91E8C20; color: #E91E8C; padding: 2px 8px; border-radius: 20px; letter-spacing: 1px; }
+  .log-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .log-tag { font-size: 11px; padding: 4px 10px; border-radius: 20px; }
+  .log-note { margin-top: 8px; font-size: 11px; color: #4A3A6A; font-style: italic; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: #2A1F4A; }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+  .empty-text { font-size: 12px; letter-spacing: 2px; }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-subtitle">訓練追蹤器</div>
+      <div class="header-title">PE Training Log</div>
+    </div>
+    <div>
+      <div class="streak-label">連續天數</div>
+      <div class="streak-num" id="streakNum" style="color:#2A2040">0<span class="streak-unit">天</span></div>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">總訓練次數</div>
+      <div class="stat-value" id="totalSessions">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">今日狀態</div>
+      <div class="stat-value" id="todayStatus">— 未訓練</div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" id="tabToday" onclick="switchTab('today')">今日訓練</button>
+  <button class="tab-btn" id="tabHistory" onclick="switchTab('history')">訓練紀錄</button>
+</div>
+
+<!-- TODAY -->
+<div id="pageToday" class="content">
+  <div class="section-label" id="todayDateLabel"></div>
+
+  <!-- Exercises -->
+  <div id="exerciseList"></div>
+
+  <!-- Notes -->
+  <div class="notes-label">備註</div>
+  <textarea class="notes-input" id="notesInput" rows="3" placeholder="今天的感受、身體狀況..."></textarea>
+
+  <!-- Save -->
+  <button class="save-btn" id="saveBtn" onclick="saveToday()">儲存今日訓練</button>
+</div>
+
+<!-- HISTORY -->
+<div id="pageHistory" class="content hidden">
+  <div class="section-label">最近 7 天</div>
+  <div class="week-dots" id="weekDots"></div>
+  <div class="section-label">訓練紀錄</div>
+  <div id="logList"></div>
+</div>
+
+<script>
+const EXERCISES = [
+  { id: "warmup", label: "熱身",    unit: "分鐘", default: 5,   step: 1,  color: "#FF6B35" },
+  { id: "jelq",   label: "Jelqing", unit: "下",   default: 100, step: 10, color: "#E91E8C" },
+  { id: "kegel",  label: "凱格爾",  unit: "組",   default: 3,   step: 1,  color: "#00D4FF" },
+  { id: "stretch",label: "拉伸",    unit: "分鐘", default: 5,   step: 1,  color: "#7B2FFF" },
+];
+const DAYS = ["日","一","二","三","四","五","六"];
+
+function getTodayKey() {
+  return new Date().toISOString().split("T")[0];
+}
+function getLogs() {
+  try { return JSON.parse(localStorage.getItem("pe_logs") || "{}"); } catch { return {}; }
+}
+function saveLogs(logs) {
+  localStorage.setItem("pe_logs", JSON.stringify(logs));
+}
+function getTodayLog() {
+  return getLogs()[getTodayKey()] || {};
+}
+
+// ---- Render exercises ----
+function renderExercises() {
+  const todayLog = getTodayLog();
+  const list = document.getElementById("exerciseList");
+  list.innerHTML = "";
+
+  EXERCISES.forEach(ex => {
+    const isActive = todayLog[ex.id] != null;
+    const val = todayLog[ex.id] ?? ex.default;
+    const clr = ex.color;
+
+    const card = document.createElement("div");
+    card.className = "exercise-card" + (isActive ? " active" : "");
+    card.id = "card_" + ex.id;
+    card.style.setProperty("--clr", clr);
+    card.style.setProperty("--clr-40", clr + "40");
+    card.style.setProperty("--clr-12", clr + "12");
+    card.style.setProperty("--clr-60", clr + "60");
+
+    card.innerHTML = `
+      <div class="card-left">
+        <div class="checkbox ${isActive ? "checked" : ""}" id="chk_${ex.id}" onclick="toggleEx('${ex.id}')"
+          style="--clr:${clr}; ${isActive ? `border-color:${clr};background:${clr}` : ""}">
+          <span class="checkbox-tick">✓</span>
+        </div>
+        <div class="ex-name">${ex.label}</div>
+      </div>
+      <div class="counter" id="ctr_${ex.id}">
+        <button class="counter-btn" onclick="changeVal('${ex.id}',-${ex.step})">−</button>
+        <input class="counter-input" id="inp_${ex.id}" type="number" value="${val}"
+          style="border-color:${clr}60;color:${clr}"
+          oninput="setVal('${ex.id}',this.value)">
+        <button class="counter-btn" onclick="changeVal('${ex.id}',${ex.step})">+</button>
+        <span class="counter-unit">${ex.unit}</span>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function toggleEx(id) {
+  const logs = getLogs();
+  const key = getTodayKey();
+  if (!logs[key]) logs[key] = {};
+  const ex = EXERCISES.find(e => e.id === id);
+  if (logs[key][id] != null) {
+    delete logs[key][id];
+  } else {
+    logs[key][id] = ex.default;
+  }
+  saveLogs(logs);
+  renderExercises();
+  updateHeader();
+}
+
+function changeVal(id, step) {
+  const logs = getLogs();
+  const key = getTodayKey();
+  if (!logs[key]) logs[key] = {};
+  const ex = EXERCISES.find(e => e.id === id);
+  const cur = logs[key][id] ?? ex.default;
+  logs[key][id] = Math.max(0, cur + step);
+  saveLogs(logs);
+  const inp = document.getElementById("inp_" + id);
+  if (inp) inp.value = logs[key][id];
+}
+
+function setVal(id, val) {
+  const logs = getLogs();
+  const key = getTodayKey();
+  if (!logs[key]) logs[key] = {};
+  logs[key][id] = Math.max(0, parseInt(val) || 0);
+  saveLogs(logs);
+}
+
+function saveToday() {
+  const logs = getLogs();
+  const key = getTodayKey();
+  if (!logs[key]) logs[key] = {};
+  logs[key].notes = document.getElementById("notesInput").value;
+  saveLogs(logs);
+  const btn = document.getElementById("saveBtn");
+  btn.textContent = "✓ 已儲存！";
+  btn.classList.add("saved");
+  setTimeout(() => {
+    btn.textContent = "儲存今日訓練";
+    btn.classList.remove("saved");
+  }, 1500);
+  updateHeader();
+}
+
+// ---- Header ----
+function updateHeader() {
+  const logs = getLogs();
+  const today = getTodayKey();
+
+  // streak
+  let streak = 0;
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = d.toISOString().split("T")[0];
+    const l = logs[k];
+    if (l && Object.keys(l).some(x => x !== "notes" && l[x])) streak++;
+    else if (i > 0) break;
+  }
+  const sEl = document.getElementById("streakNum");
+  sEl.innerHTML = streak + '<span class="streak-unit">天</span>';
+  sEl.style.color = streak > 0 ? "#FF6B35" : "#2A2040";
+
+  // total
+  const total = Object.entries(logs).filter(([,v]) => Object.keys(v).some(k => k !== "notes" && v[k])).length;
+  document.getElementById("totalSessions").textContent = total;
+
+  // today status
+  const tl = logs[today];
+  const done = tl && Object.keys(tl).some(k => k !== "notes" && tl[k]);
+  const ts = document.getElementById("todayStatus");
+  ts.textContent = done ? "✓ 完成" : "— 未訓練";
+  ts.className = "stat-value" + (done ? " done" : "");
+
+  // date label
+  document.getElementById("todayDateLabel").textContent =
+    new Date().toLocaleDateString("zh-TW", { year:"numeric", month:"long", day:"numeric", weekday:"long" });
+}
+
+// ---- History ----
+function renderHistory() {
+  const logs = getLogs();
+  const today = getTodayKey();
+
+  // Week dots
+  const dots = document.getElementById("weekDots");
+  dots.innerHTML = "";
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = d.toISOString().split("T")[0];
+    const isToday = k === today;
+    const l = logs[k];
+    const trained = l && Object.keys(l).some(x => x !== "notes" && l[x]);
+    const dayIdx = d.getDay();
+
+    const col = document.createElement("div");
+    col.className = "day-col";
+    col.innerHTML = `
+      <div class="day-dot ${trained ? "trained" : isToday ? "today" : ""}">
+        ${trained ? "✓" : isToday ? '<div class="pulse"></div>' : ""}
+      </div>
+      <div class="day-label ${isToday ? "today" : ""}">
+        ${DAYS[dayIdx]}
+      </div>
+    `;
+    dots.appendChild(col);
+  }
+
+  // Log list
+  const list = document.getElementById("logList");
+  list.innerHTML = "";
+  const entries = Object.entries(logs)
+    .filter(([,v]) => Object.keys(v).some(k => k !== "notes" && v[k]))
+    .sort(([a],[b]) => b.localeCompare(a))
+    .slice(0, 30);
+
+  if (entries.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">尚無訓練紀錄</div></div>`;
+    return;
+  }
+
+  entries.forEach(([dateKey, dayLog]) => {
+    const isToday = dateKey === today;
+    const dateStr = new Date(dateKey).toLocaleDateString("zh-TW", { month:"long", day:"numeric", weekday:"short" });
+    const tags = EXERCISES.filter(ex => dayLog[ex.id]).map(ex =>
+      `<span class="log-tag" style="background:${ex.color}18;color:${ex.color};border:1px solid ${ex.color}30">
+        ${ex.label} ${dayLog[ex.id]}${ex.unit}
+      </span>`
+    ).join("");
+    const noteHtml = dayLog.notes ? `<div class="log-note">"${dayLog.notes}"</div>` : "";
+
+    const entry = document.createElement("div");
+    entry.className = "log-entry";
+    entry.innerHTML = `
+      <div class="log-header">
+        <div class="log-date">${dateStr}</div>
+        ${isToday ? '<span class="today-badge">今天</span>' : ""}
+      </div>
+      <div class="log-tags">${tags}</div>
+      ${noteHtml}
+    `;
+    list.appendChild(entry);
+  });
+}
+
+// ---- Tabs ----
+function switchTab(tab) {
+  document.getElementById("pageToday").classList.toggle("hidden", tab !== "today");
+  document.getElementById("pageHistory").classList.toggle("hidden", tab !== "history");
+  document.getElementById("tabToday").classList.toggle("active", tab === "today");
+  document.getElementById("tabHistory").classList.toggle("active", tab === "history");
+  if (tab === "history") renderHistory();
+}
+
+// ---- Init ----
+function init() {
+  updateHeader();
+  renderExercises();
+  const notes = getTodayLog().notes || "";
+  document.getElementById("notesInput").value = notes;
+  document.getElementById("notesInput").addEventListener("input", function() {
+    const logs = getLogs();
+    const key = getTodayKey();
+    if (!logs[key]) logs[key] = {};
+    logs[key].notes = this.value;
+    saveLogs(logs);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
